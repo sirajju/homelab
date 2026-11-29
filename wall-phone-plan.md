@@ -1010,7 +1010,69 @@ query, left in for future scripting (e.g. "reminder: take meds at
 Rejection reads "not a valid option at 'payload_template'". Simple
 rename.
 
-#### 4.18 Gotchas captured all in one place
+#### 4.18 AdGuard per-client lockdown (tablet) ✅ 2026-11-29
+
+AdGuard Home config at `/opt/AdGuardHome/AdGuardHome.yaml`. To block
+one device, the pattern is:
+
+1. Add it under `clients.persistent` with its MAC in `ids:` — MAC
+   survives IP/DHCP changes, IP alone does not.
+2. Set `use_global_settings: false` and
+   `use_global_blocked_services: false` so the per-client
+   `blocked_services.ids` list applies (we list ~50 service IDs; AdGuard
+   ignores unknown names so overspecifying is free).
+3. Add a catch-all user rule `||*^$client='<name>'` under `user_rules:`
+   so every domain the client asks for is `NXDOMAIN`'d.
+4. `sudo systemctl restart AdGuardHome` — AdGuard does not pick up YAML
+   changes live.
+
+Script: `/tmp/adguard_block_tablet.py` on `.230` does all four steps
+and writes a `.bak-<ts>` of the config first. Current pinned client:
+`tablet` at MAC `00:08:22:24:ea:fb` (IP 192.168.1.9 at write time).
+
+Known holes (deferred until / unless a determined kid shows up):
+- Hard-coded IPs (WhatsApp, Spotify media CDNs, YouTube video chunks)
+  skip DNS entirely → still reachable.
+- Android **Private DNS** set to `1.1.1.1` / `dns.cloudflare.com` on
+  the device itself routes around AdGuard. Fix is L3 on the router or
+  a bump-in-the-wire gateway.
+
+#### 4.19 Server auto-power-on after an outage ✅ 2026-11-29
+
+`.230`'s "INTEL H55" OEM board has no BIOS option for AC-restore. Dead
+end on firmware too — no vendor website for the clone. Fix is an
+ESP8266 (Wemos D1 Mini, ~₹200) wired across the mobo's front-panel
+header, powered from the ATX 24-pin's +5V_STANDBY rail (which is on
+whenever AC is).
+
+Sketch at `/tmp/auto-power-on.ino` on `.230`. Behavior:
+
+- Boots the moment AC returns (because +5V_STANDBY appears).
+- Waits 8 seconds in case a future BIOS upgrade ever enables self-boot.
+- Reads PWR_LED sense → if the PC is already running, stands down
+  (critical — prevents a brownout-reset from shutting the running
+  server off).
+- Otherwise pulses PWR_BTN for 500 ms. Server boots.
+- One-shot — the loop() is a no-op; next AC cycle resets the ESP and
+  reruns setup().
+
+Pinout (Wemos D1 Mini):
+- `+5VSB` (ATX purple) → `Vin`
+- ATX GND (black) → `GND`
+- `D2` → 1kΩ → base of 2N2222 NPN; collector → `PWR_BTN+`; emitter →
+  `PWR_BTN-` + ESP `GND`
+- `PWR_LED+` → 10kΩ → `D1`; `D1` → 4.7kΩ → `GND` (divider ~3.4V → 1.1V)
+
+Preferred alternative: swap the 2N2222 for a PC817 opto-isolator — same
+behavior, galvanically isolates the ESP from the mobo so a short
+can't take the board with it.
+
+Longer-term the APC BX600 UPS (~₹4-5k) replaces this: short outages
+don't take `.230` down at all, long ones trigger a clean shutdown via
+`nut` or `apcupsd`. The ESP fix stays useful as a belt-and-braces
+after a UPS battery itself dies.
+
+#### 4.20 Gotchas captured all in one place
 
 - **"59 MB free" was router RAM, not server.** Server has 2.8 GB
   available. Ignore any old note suggesting otherwise.
