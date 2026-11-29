@@ -81,6 +81,9 @@ wabot env | path         # inspect config paths
 | `MONITOR_COOLDOWN=30m` | Minimum gap between repeat alerts |
 | `INTERCOM_TLS_CERT` | PEM cert file. When set with `INTERCOM_TLS_KEY`, the intercom HTTP server runs HTTPS instead of HTTP (needed so browsers hand out mic permission to the kiosk mic page). |
 | `INTERCOM_TLS_KEY` | PEM key file (pair with the cert above). |
+| `ADGUARD_URL=http://127.0.0.1` | Base URL of AdGuard Home's web UI (defaults to loopback). |
+| `ADGUARD_USER` | AdGuard web user (needed to enable `!netblock` etc.). |
+| `ADGUARD_PASSWORD` | AdGuard web password. |
 
 ## Commands
 
@@ -104,7 +107,11 @@ string start with `owner:` and the menu does the right thing automatically.
 - `!cctv` / `!cam` / `!snap` — One-shot snapshot from the wall-phone camera. Wakes the camera on-demand via MQTT, grabs the shot, shuts it off.
 - `!cctv on [seconds]` — Wake the camera for N seconds (default 120, cap 600), DM back the MJPEG URL(s). Auto-shuts on timer or on `!cctv off`. Great for live viewing without the camera idling.
 - `!cctv off` — Cancel the live timer + stop the camera immediately.
-- `!block <phone>` / `!unblock <phone>` — Blocklist.
+- `!block <phone>` / `!unblock <phone>` — Blocklist (bot-user).
+- `!netblock <client-name>` / `!netunblock <client-name>` / `!netblocks` —
+  Toggle a LAN device's internet via AdGuard Home. The name is what AdGuard
+  calls the client in Settings → Client settings, typically pinned to a MAC.
+  Adds/removes a `||*^$client='<name>'` catch-all rule in `user_rules`.
 - `!restart`, `!sh <cmd>`, `!shutdown`.
 
 ### Dashboard-side features (HTTP endpoints)
