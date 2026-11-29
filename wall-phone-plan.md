@@ -970,7 +970,47 @@ disown
 Reuses `~/.ntfy-topic` — same push lands on the same subscribed topic
 in your personal phone's ntfy app.
 
-#### 4.17 Gotchas captured all in one place
+#### 4.17 Admin dashboard → Gemini on the wall phone ✅ 2026-11-29
+
+A one-tap button on the Admin dashboard wakes Gemini on the wall
+phone in voice-listening mode — the same slot a long-press on Home
+would use. Family at home then speaks their query normally.
+
+Pipeline (reuses the same MQTT bus every other wall-phone feature
+uses):
+
+```
+Admin dashboard: 🎤 Open Gemini (voice)
+       │ tap_action → script.send_gemini
+       ▼
+HA script: mqtt.publish topic=gemini/ask payload={}
+       ▼
+Termux subscriber: ~/gemini-ask.sh
+   empty q → am start -a android.intent.action.VOICE_COMMAND
+   else    → am start … --es query <text>   (text fallback)
+   catch   → open gemini.google.com/app?q=…   (web fallback)
+```
+
+Three fallback layers because Gemini's Android intents have changed
+twice in recent builds. On the wall phone, Settings → Apps →
+**Default apps** → **Digital assistant app** must be set to
+**Gemini** for `VOICE_COMMAND` to route there.
+
+Script served from HA at
+`https://sirajju.tail7dc29c.ts.net:8123/local/gemini-ask.sh`.
+Install mirrors the other Termux subscribers — boot hook with
+`nohup … & disown`, `termux-wake-lock` in `~/.termux/boot/gemini-ask`.
+
+The MQTT message also supports `{"q": "…"}` for a prefilled text
+query, left in for future scripting (e.g. "reminder: take meds at
+9pm" from an automation).
+
+**HA 2026.11 schema note:** `mqtt.publish` no longer accepts the
+`payload_template` key — templates now go straight into `payload`.
+Rejection reads "not a valid option at 'payload_template'". Simple
+rename.
+
+#### 4.18 Gotchas captured all in one place
 
 - **"59 MB free" was router RAM, not server.** Server has 2.8 GB
   available. Ignore any old note suggesting otherwise.
@@ -1009,6 +1049,26 @@ in your personal phone's ntfy app.
   minimal `-c:a copy` leaves WhatsApp able to display the voice bubble
   but not play it. Re-encode at 48 kHz mono with `-application voip`
   and stamp `AudioMessage.Seconds` via ffprobe.
+- **`.230`'s H55 BIOS has no "Restore on AC Power Loss" setting.**
+  Checked every menu. Without a firmware upgrade or motherboard
+  jumper, the server will NOT auto-boot after a power cut. Three
+  workarounds we can turn to later, cheapest-first: (1) firmware
+  upgrade from vendor's support page; (2) ~₹300 microcontroller
+  (ESP8266 / 555 timer) wired across the PWR_BTN front-panel pins
+  that fires a 500 ms short whenever +5V_STANDBY reappears;
+  (3) ~₹4-6k UPS (APC BX600) which also buys clean shutdown on long
+  outages.
+- **AdGuard-only per-client block is leaky.** Set the client in
+  Settings → Client settings, flip "Use global settings" off, and
+  add a filter rule `||*^$client='name'` plus tick every blocked
+  service. Also enable Settings → DNS → "Block services using
+  DoH/DoT". Still leaks when a) apps hard-code IPs (WhatsApp,
+  Spotify), b) a determined user sets Android Private DNS manually.
+  Full lockdown needs L3 enforcement on the router or on a box in
+  the forwarding path.
+- **HA 2026.11 `mqtt.publish` dropped `payload_template`.** Use
+  `payload:` with the template inline instead. Error message is
+  "not a valid option at 'payload_template'". Trivial rename.
 
 ```sh
 sudo apt install -y python3-dev python3-venv libffi-dev libssl-dev \

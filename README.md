@@ -101,6 +101,17 @@ on PATH (but one exists at `~/toolchains/go/bin/go` — used by picoclaw).
     patched the fork at `github.com/sirajju/wallpanel-android`
     (branch `feat/mic-permission-bridge`) and the resulting APK lives
     at `/local/wallpanel-patched.apk` on HA for sideload.
+  - ✅ **Phase 4d — out-of-band watchdogs + Gemini voice launcher.**
+    2026-11-28/29. Termux on `.231` now runs two independent ntfy.sh
+    watchdogs: one pings `.230` across LAN + Tailscale and alerts on
+    6-min silence (so power/ISP outages don't leave you blind since
+    wabot would be dead), the other watches the wall phone's own
+    battery + temperature from `termux-battery-status`. Both reuse
+    one hard-to-guess ntfy topic subscribed on the personal phone.
+    Separately, a one-tap Gemini-voice button on the Admin dashboard
+    publishes an MQTT nudge that fires Android's `VOICE_COMMAND`
+    intent on the wall phone — Gemini opens in listening mode,
+    family speaks their query. See wall-phone-plan.md §§ 4.15–4.17.
 
 ## Known gotchas (things that broke before)
 
