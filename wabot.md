@@ -6,7 +6,7 @@ Self-hosted WhatsApp bot. Go + [`whatsmeow`](https://github.com/tulir/whatsmeow)
 - **Repo:** [github.com/sirajju/whatsapp-bot-with-ai](https://github.com/sirajju/whatsapp-bot-with-ai)
 - **Dev checkout:** `~/whatsapp-bot-with-ai` on laptop `.16`
 - **Server copy:** `~/whatsapp-bot-with-ai` on `.230` (no `.git` — rsynced)
-- **Binary:** `~/whatsapp-bot-with-ai/bin/wabot` (18 MB static, linux/amd64)
+- **Binary:** `~/whatsapp-bot-with-ai/bin/wabot` (20 MB static, linux/amd64)
 - **User systemd unit:** `wabot.service`
 - **Log:** `~/whatsapp-bot-with-ai/wabot.log`
 
